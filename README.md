@@ -15,11 +15,11 @@
     <a href="https://scholar.google.com/citations?user=-OxQlHsAAAAJ&hl=zh-CN"><strong>Junwei Zhu <sup>2</sup></strong></a>
     ·
     <br>
-    <a href="https://scholar.google.com/citations?user=8V6O60gAAAAJ&hl=zh-CN"><strong>Yali Bi <sup>1</sup></strong></a>
-    ·
     <a href=""><strong>Xijie Huang <sup>5</sup></strong></a>
     ·
     <a href="https://scholar.google.com/citations?user=pjcYzvYAAAAJ&hl=en"><strong>Chengming Xu <sup>2</sup></strong></a>
+    ·
+    <a href="https://scholar.google.com/citations?user=8V6O60gAAAAJ&hl=zh-CN"><strong>Yali Bi <sup>1</sup></strong></a>
     ·
     <a href="https://scholar.google.com/citations?user=2yj541QAAAAJ&hl=en"><strong>Donghao Luo <sup>2</sup></strong></a>
     ·
@@ -80,9 +80,9 @@ This repository is the official implementation of **JAVEdit: Joint Audio-Visual 
 While instruction-based video editing has made significant progress, **joint audio-visual editing** remains constrained by the absence of dedicated datasets and benchmarks. We bridge this gap with three tightly-coupled contributions:
 
 1. **JAVEdit-100k — the first large-scale joint audio-visual editing dataset:** ~103K high-quality, human-centric editing triplets across <em>five categories</em> (Subject Editing, Background Editing, Subject Removal, Subject Addition, Speech Editing), all at 1280×720, 121 frames, 25 FPS, paired with free-form natural-language instructions.
-2. **Agent-in-the-loop quality control:** a scalable, fully automated curation mechanism (Inspector + Orchestrator agents with a shared Problem Pattern Library) that detects failures, diagnoses root causes, and repairs the pipeline — raising the qualification rate from <em>36% to 83%</em> without manual bottlenecks.
-3. **JAVEditBench — a human-aligned benchmark:** 150 curated source videos with manually reviewed instructions, evaluated by <em>six metrics across five dimensions</em> that jointly assess visual–audio quality, instruction compliance, and video fidelity (Spearman's ρ ≥ 0.80 with human preference).
-4. **JAVEdit — a strong baseline:** obtained by fine-tuning LTX-2.3 with LoRA on JAVEdit-100k, outperforming all baselines on <em>five of six</em> JAVEditBench metrics, with a <em>26% relative gain</em> in audio-visual synchrony over the strongest sequential alternative.
+2. **Agent-in-the-loop quality control:** a scalable, fully automated curation mechanism (Inspector + Orchestrator agents with a shared Problem Pattern Library) that detects failures, diagnoses root causes, and repairs the pipeline — raising the qualification rate from <em>36% to 82%</em> without manual bottlenecks.
+3. **JAVEditBench — a human-aligned benchmark:** 250 curated source videos with manually reviewed instructions, evaluated by <em>six metrics across five dimensions</em> that jointly assess visual–audio quality, instruction compliance, and video fidelity (Spearman's ρ ≥ 0.81 with human preference).
+4. **JAVEdit — a strong baseline:** obtained by fine-tuning LTX-2.3 with LoRA on JAVEdit-100k, outperforming all baselines on <em>five of six</em> JAVEditBench metrics, with a <em>29% relative gain</em> in audio-visual synchrony over the strongest sequential alternative.
 
 # :mailbox_with_mail: Summary of Contents
 
@@ -113,7 +113,7 @@ While instruction-based video editing has made significant progress, **joint aud
 
 <img src="assets/agent.png" width="1000px">
 
-An **Inspector** agent (Gemini) examines sampled outputs and produces structured quality reports, while an **Orchestrator** agent (Claude) classifies failures into three levels — **L1 Systemic**, **L2 Modular**, and **L3 Instance** — and applies targeted fixes. Verified solutions are stored in a **Problem Pattern Library** for cross-pipeline reuse, raising the overall qualification rate from **36% to 83%** over three rounds.
+An **Inspector** agent (Gemini) examines sampled outputs and produces structured quality reports, while an **Orchestrator** agent (Claude) classifies failures into three levels — **L1 Systemic**, **L2 Modular**, and **L3 Instance** — and applies targeted fixes. Verified solutions are stored in a **Problem Pattern Library** for cross-pipeline reuse, raising the overall qualification rate from **36% to 82%** over three rounds.
 
 <a name="benchmark-statistics"></a>
 
@@ -143,7 +143,7 @@ git clone git@github.com:RyanChenYN/JAVEdit.git
 cd JAVEdit
 conda create -n javeditbench python=3.12 -y
 conda activate javeditbench
-pip install -r requirements.txt
+pip install -r metrics/requirements.txt
 ```
 
 System dependencies:
@@ -171,7 +171,7 @@ The full training dataset and the JAVEditBench test set are hosted on Hugging Fa
 huggingface-cli download --repo-type dataset --resume-download Coraxor/JAVEdit-100k --local-dir $YOUR_LOCAL_PATH
 ```
 
-The benchmark metadata file [`benchmark_150.csv`](./benchmark_150.csv) (150 rows, 147 unique videos) is already shipped with this repository at the project root, so you do **not** need to download it from Hugging Face. If you only need the **JAVEditBench** source videos for evaluation (≈437 MiB), pull the tarball alone instead of the full dataset and extract it next to the CSV (i.e., into the repo root):
+The benchmark metadata file [`benchmark_250.csv`](./benchmark_250.csv) (250 rows, 247 unique videos) is already shipped with this repository at the project root, so you do **not** need to download it from Hugging Face. If you only need the **JAVEditBench** source videos for evaluation (≈437 MiB), pull the tarball alone instead of the full dataset and extract it next to the CSV (i.e., into the repo root):
 
 ```bash
 # From the repo root
@@ -179,7 +179,7 @@ huggingface-cli download --repo-type dataset \
     Coraxor/JAVEdit-100k benchmark_videos.tar.gz \
     --local-dir .
 
-# Extract — produces ./benchmark_videos/ with 147 .mp4 files alongside benchmark_150.csv
+# Extract — produces ./benchmark_videos/ with 247 .mp4 files alongside benchmark_250.csv
 tar -xzf benchmark_videos.tar.gz
 ```
 
@@ -224,7 +224,7 @@ cd metrics
 
 VLLM_WORKER_MULTIPROC_METHOD=spawn python evaluate.py \
     --video_dir /path/to/edited_videos \
-    --bench_csv ../benchmark_150.csv \
+    --bench_csv ../benchmark_250.csv \
     --output_path /path/to/eval_results \
     --metric syncnet vtss utmos av_quality instruction_compliance video_fidelity \
     --num_gpus 8 \
@@ -236,7 +236,7 @@ Run only the lightweight (non-MLLM) metrics on a single GPU:
 ```bash
 python evaluate.py \
     --video_dir /path/to/edited_videos \
-    --bench_csv ../benchmark_150.csv \
+    --bench_csv ../benchmark_250.csv \
     --metric utmos \
     --num_gpus 1 \
     --name javedit_utmos
@@ -254,12 +254,14 @@ Each run writes a detailed `*_results.json` and a `*_summary.csv` to `--output_p
 
 | Method | Visual Quality ↑ | Audio Quality ↑ | A/V Sync ↑ | Instruction Compliance ↑ | Video Fidelity ↑ | A/V Quality ↑ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| AVED | 0.0590 | 1.72 | 0.1641 | 2.95 | 3.87 | 2.93 |
-| AVI-Edit | **0.0604** | 2.34 | 0.2721 | 3.49 | 3.89 | 3.86 |
-| Sequential | 0.0563 | 2.35 | 0.2925 | 3.99 | 4.08 | 3.51 |
-| **JAVEdit (Ours)** | 0.0596 | **2.42** | **0.3688** | **4.07** | **4.22** | **3.88** |
+| AVED | 0.0568 | 1.79 | 0.0798 | 3.00 | 3.92 | 3.08 |
+| AVI-Edit | **0.0600** | 2.32 | 0.2614 | 3.58 | 3.84 | 3.94 |
+| Sequential | 0.0549 | 2.38 | 0.2815 | 4.03 | 4.12 | 3.53 |
+| InstructAV2AV | 0.0570 | 1.77 | 0.1990 | 3.65 | 4.12 | 3.62 |
+| DAJA | 0.0499 | 2.31 | 0.1959 | 4.17 | 4.30 | 3.81 |
+| **JAVEdit (Ours)** | 0.0596 | **2.43** | **0.3636** | **4.23** | **4.33** | **4.01** |
 
-Compared with the strongest **Sequential** cascade (Kiwi-Edit + HunyuanVideo-Foley), joint modeling yields a **26% relative gain** in audio-visual synchrony, validating the necessity of joint audio-visual modeling and agent-curated data.
+Compared with the strongest **Sequential** cascade (Kiwi-Edit + HunyuanVideo-Foley), joint modeling yields a **29% relative gain** in audio-visual synchrony, validating the necessity of joint audio-visual modeling and agent-curated data.
 
 ### Qualitative Comparison
 
@@ -276,7 +278,7 @@ If you find **JAVEdit** useful for your research, please consider giving a star 
 ```bibtex
 @article{chen2026javedit,
   title={JAVEdit: Joint Audio-Visual Instruction-Guided Video Editing with Agentic Data Curation},
-  author={Chen, Yinan and Lin, Chuming and Chen, Zhennan and Zeng, Yuxiang and Zhu, Junwei and Bi, Yali and Huang, Xijie and Xu, Chengming and Luo, Donghao and Xue, Zhucun and Hu, Xiaobin and Wang, Chengjie and Liu, Yong and Zhang, Jiangning and Yan, Shuicheng},
+  author={Chen, Yinan and Lin, Chuming and Chen, Zhennan and Zeng, Yuxiang and Zhu, Junwei and Huang, Xijie and Xu, Chengming and Bi, Yali and Luo, Donghao and Xue, Zhucun and Hu, Xiaobin and Wang, Chengjie and Liu, Yong and Zhang, Jiangning and Yan, Shuicheng},
   journal={arXiv preprint arXiv:2606.03168},
   year={2026}
 }

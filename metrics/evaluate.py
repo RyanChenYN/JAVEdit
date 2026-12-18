@@ -36,7 +36,7 @@ def parse_args():
         "--bench_csv",
         type=str,
         default=None,
-        help="Path to benchmark_150.csv (default: read from path.yml)",
+        help="Path to benchmark_250.csv (default: read from path.yml)",
     )
 
     parser.add_argument(

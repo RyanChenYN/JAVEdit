@@ -25,4 +25,4 @@ qwen_judge:
 
 # Benchmark CSV
 benchmark:
-  csv_path: ../../../benchmark_150.csv
+  csv_path: ../../../benchmark_250.csv

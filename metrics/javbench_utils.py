@@ -108,7 +108,7 @@ def build_task_map(bench_csv):
     Build a hash -> task map from the benchmark CSV.
 
     Args:
-        bench_csv: path to benchmark_150.csv
+        bench_csv: path to benchmark_250.csv
 
     Returns:
         dict: {hash: task_name}
