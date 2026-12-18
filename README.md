@@ -171,7 +171,7 @@ The full training dataset and the JAVEditBench test set are hosted on Hugging Fa
 huggingface-cli download --repo-type dataset --resume-download Coraxor/JAVEdit-100k --local-dir $YOUR_LOCAL_PATH
 ```
 
-The benchmark metadata file [`benchmark_250.csv`](./benchmark_250.csv) (250 rows, 247 unique videos) is already shipped with this repository at the project root, so you do **not** need to download it from Hugging Face. If you only need the **JAVEditBench** source videos for evaluation (≈437 MiB), pull the tarball alone instead of the full dataset and extract it next to the CSV (i.e., into the repo root):
+The benchmark metadata file [`benchmark_250.csv`](./benchmark_250.csv) (250 rows, 247 unique videos) is already shipped with this repository at the project root, so you do **not** need to download it from Hugging Face. If you only need the **JAVEditBench** source videos for evaluation (≈718 MiB), pull the tarball alone instead of the full dataset and extract it next to the CSV (i.e., into the repo root):
 
 ```bash
 # From the repo root
