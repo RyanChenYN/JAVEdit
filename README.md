@@ -191,12 +191,14 @@ The CSV references each source video as a relative path `benchmark_videos/<name>
 
 ### 1. Generate target videos
 
-Run your own joint audio-visual editing model on the **JAVEditBench** source videos to produce edited (target) videos. Each edited video is matched to its source by the 32-character hash prefix in the filename, e.g.:
+Run your own joint audio-visual editing model on the **JAVEditBench** source videos to produce one edited (target) video per CSV row. Each edited video is matched to its source by the 32-character hash prefix in the filename, e.g.:
 
 ```text
 0a16d2122d7b9e9fe6c2a6aa65b658e6.mp4                          # source
 0a16d2122d7b9e9fe6c2a6aa65b658e6_0_edited_with_audio.mp4      # target
 ```
+
+Three source videos are used by two tasks each (background editing and speech editing). Their targets must also name the task, as `<hash>__<task>.mp4` (e.g. `1188783e89231b967bc581a8a896c0ec__background_editing.mp4`), so that each output is scored against its own instruction; for all other sources the task part is optional. The evaluation stops with an error if a target cannot be matched to exactly one CSV row.
 
 The benchmark CSV provides at least the following columns:
 

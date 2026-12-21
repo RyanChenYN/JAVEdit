@@ -3,6 +3,7 @@
 javbench_utils.py - Utility functions for JAVEdit metrics.
 """
 import os
+import re
 import csv
 import json
 import yaml
@@ -95,6 +96,7 @@ def get_hash_from_filename(filename):
       - LTX: 0a16d2122d7b9e9fe6c2a6aa65b658e6_0_edited_121_with_audio.mp4
       - AVI-Edit: 0a16d2122d7b9e9fe6c2a6aa65b658e6_0.mp4
       - Kiwi-Edit: 0a16d2122d7b9e9fe6c2a6aa65b658e6.mp4
+      - with task: 0a16d2122d7b9e9fe6c2a6aa65b658e6__speech_editing.mp4
     """
     stem = Path(filename).stem
     candidate = stem[:32]
@@ -103,35 +105,77 @@ def get_hash_from_filename(filename):
     return stem.split('_')[0]
 
 
-def build_task_map(bench_csv):
+def get_task_from_filename(filename, tasks):
+    """Return the task named after the hash in a filename, or None."""
+    stem = Path(filename).stem
+    rest = stem[len(get_hash_from_filename(filename)):]
+    found = [t for t in tasks if re.search(r'(^|_)' + re.escape(t) + r'($|_)', rest)]
+    if len(found) > 1:
+        raise ValueError(f'{filename}: names more than one task {found}')
+    return found[0] if found else None
+
+
+def load_benchmark_cases(bench_csv):
     """
-    Build a hash -> task map from the benchmark CSV.
+    Load the benchmark CSV, grouping rows by source hash.
+    A source video can be used by more than one task.
 
     Args:
         bench_csv: path to benchmark_250.csv
 
     Returns:
-        dict: {hash: task_name}
+        dict: {hash: [{'src_path', 'prompt', 'task'}, ...]}
     """
-    task_map = {}
+    cases = {}
     with open(bench_csv, 'r', encoding='utf-8') as f:
         for row in csv.DictReader(f):
-            video_path = row['video'].strip()
-            task = row['task'].strip()
-            video_name = os.path.basename(video_path)
-            video_hash = Path(video_name).stem
-            task_map[video_hash] = task
-            if len(video_hash) >= 32:
-                task_map[video_hash[:32]] = task
-    return task_map
+            src_video = row['video'].strip()
+            cases.setdefault(get_hash_from_filename(os.path.basename(src_video)), []).append({
+                'src_path': src_video,
+                'prompt': row['prompt'].strip(),
+                'task': row['task'].strip(),
+            })
+    return cases
 
 
-def collect_videos(video_dir):
+def match_case(filename, cases):
+    """
+    Find the benchmark case of an edited video.
+    A source used by several tasks needs the task in the filename: <hash>__<task>.mp4.
+
+    Returns:
+        dict or None: the case, or None when the hash is not in the benchmark
+
+    Raises:
+        ValueError: no single case matches
+    """
+    candidates = cases.get(get_hash_from_filename(filename))
+    if not candidates:
+        return None
+    tasks = sorted({c['task'] for cs in cases.values() for c in cs})
+    task = get_task_from_filename(filename, tasks)
+    if task is None:
+        if len(candidates) == 1:
+            return candidates[0]
+        raise ValueError(
+            f'{filename}: this source video is used by several tasks '
+            f'({", ".join(c["task"] for c in candidates)}); '
+            f'name the output <hash>__<task>.mp4')
+    matched = [c for c in candidates if c['task'] == task]
+    if not matched:
+        raise ValueError(
+            f'{filename}: task {task} is not a benchmark case for this source '
+            f'({", ".join(c["task"] for c in candidates)})')
+    return matched[0]
+
+
+def collect_videos(video_dir, bench_csv=None):
     """
     Collect all mp4 video paths under a directory.
 
     Args:
         video_dir: video directory
+        bench_csv: when given, raise if a video does not match exactly one case
 
     Returns:
         list: sorted list of full video paths
@@ -141,24 +185,41 @@ def collect_videos(video_dir):
         for f in os.listdir(video_dir)
         if f.lower().endswith('.mp4')
     ])
+    if bench_csv is not None:
+        cases = load_benchmark_cases(bench_csv)
+        errors, seen = [], {}
+        for v in videos:
+            name = os.path.basename(v)
+            try:
+                case = match_case(name, cases)
+            except ValueError as e:
+                errors.append(str(e))
+                continue
+            if case is not None:
+                key = id(case)
+                if key in seen:
+                    errors.append(f'{name}: same benchmark case as {seen[key]}')
+                seen[key] = name
+        if errors:
+            raise ValueError('Edited video names do not match the benchmark:\n  '
+                             + '\n  '.join(errors))
     return videos
 
 
-def assign_tasks(results, task_map):
+def assign_tasks(results, cases):
     """
     Add a 'task' field to each result record.
 
     Args:
         results: list of dict, each with a 'video' field (filename)
-        task_map: hash -> task map
+        cases: output of load_benchmark_cases
 
     Returns:
         results (modified in place)
     """
     for r in results:
-        video_name = os.path.splitext(r['video'])[0]
-        video_hash = get_hash_from_filename(r['video'])
-        r['task'] = task_map.get(video_hash, 'unknown')
+        case = match_case(r['video'], cases)
+        r['task'] = case['task'] if case else 'unknown'
     return results
 
 

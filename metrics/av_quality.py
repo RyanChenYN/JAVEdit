@@ -21,8 +21,8 @@ import logging
 from pathlib import Path
 
 from javbench_utils import (
-    load_yaml, collect_videos, build_task_map, assign_tasks,
-    get_hash_from_filename, compute_statistics, compute_per_task_statistics, save_json
+    load_yaml, collect_videos, load_benchmark_cases, match_case,
+    compute_statistics, compute_per_task_statistics, save_json
 )
 
 logger = logging.getLogger(__name__)
@@ -34,14 +34,14 @@ DEFAULT_QWEN_MODEL = str(
 
 def _build_entries(video_dir, bench_csv):
     """Build the list of evaluation entries."""
-    videos = collect_videos(video_dir)
-    task_map = build_task_map(bench_csv)
+    videos = collect_videos(video_dir, bench_csv)
+    cases = load_benchmark_cases(bench_csv)
 
     entries = []
     for video_path in videos:
         video_name = os.path.basename(video_path)
-        video_hash = get_hash_from_filename(video_name)
-        task = task_map.get(video_hash, 'unknown')
+        case = match_case(video_name, cases)
+        task = case['task'] if case else 'unknown'
         entries.append({
             'tgt_path': video_path,
             'video_name': video_name,

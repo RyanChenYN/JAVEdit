@@ -21,7 +21,7 @@ import logging
 from pathlib import Path
 
 from javbench_utils import (
-    load_yaml, collect_videos, build_task_map, get_hash_from_filename,
+    load_yaml, collect_videos, load_benchmark_cases, match_case,
     compute_statistics, compute_per_task_statistics, save_json
 )
 
@@ -35,30 +35,15 @@ DEFAULT_QWEN_MODEL = str(
 def _build_entries(video_dir, bench_csv):
     """
     Build the list of evaluation entries.
-    Matches each edited video to its source path and prompt from the benchmark CSV.
+    Matches each edited video to its benchmark case (source path, prompt, task).
     """
-    videos = collect_videos(video_dir)
-
-    # Build hash -> {src_path, prompt, task} from the CSV
-    hash_to_info = {}
-    with open(bench_csv, 'r', encoding='utf-8') as f:
-        for row in csv.DictReader(f):
-            src_video = row['video'].strip()
-            video_name = os.path.basename(src_video)
-            video_hash = Path(video_name).stem
-            hash_to_info[video_hash] = {
-                'src_path': src_video,
-                'prompt': row['prompt'].strip(),
-                'task': row['task'].strip(),
-            }
-            if len(video_hash) >= 32:
-                hash_to_info[video_hash[:32]] = hash_to_info[video_hash]
+    videos = collect_videos(video_dir, bench_csv)
+    cases = load_benchmark_cases(bench_csv)
 
     entries = []
     for video_path in videos:
         video_name = os.path.basename(video_path)
-        video_hash = get_hash_from_filename(video_name)
-        info = hash_to_info.get(video_hash)
+        info = match_case(video_name, cases)
         if info is None:
             continue
         entries.append({
@@ -66,7 +51,7 @@ def _build_entries(video_dir, bench_csv):
             'tgt_path': video_path,
             'prompt': info['prompt'],
             'task': info['task'],
-            'video_name': os.path.basename(info['src_path']),
+            'video_name': video_name,
         })
     return entries
 

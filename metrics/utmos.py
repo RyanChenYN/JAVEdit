@@ -26,7 +26,7 @@ from pathlib import Path
 from collections import defaultdict
 
 from javbench_utils import (
-    load_yaml, collect_videos, build_task_map, assign_tasks,
+    load_yaml, collect_videos, load_benchmark_cases, assign_tasks,
     compute_statistics, compute_per_task_statistics, save_json
 )
 
@@ -75,7 +75,7 @@ def compute_utmos(video_dir, bench_csv, device='cuda:0', num_gpus=1, path_cfg=No
     from third_party.utmosv2.runner import run_inference
     from third_party.utmosv2.utils import get_dataloader, get_dataset, get_model
 
-    videos = collect_videos(video_dir)
+    videos = collect_videos(video_dir, bench_csv)
     total = len(videos)
     logger.info(f'UTMOSv2 evaluation: {total} videos')
 
@@ -159,8 +159,7 @@ def compute_utmos(video_dir, bench_csv, device='cuda:0', num_gpus=1, path_cfg=No
         })
 
     # Attach task labels
-    task_map = build_task_map(bench_csv)
-    assign_tasks(results, task_map)
+    assign_tasks(results, load_benchmark_cases(bench_csv))
 
     # Statistics
     overall_stats = compute_statistics(results, 'utmos_score',

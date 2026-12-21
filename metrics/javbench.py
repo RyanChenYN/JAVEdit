@@ -17,7 +17,7 @@ import numpy as np
 import logging
 from pathlib import Path
 
-from javbench_utils import load_path_config, save_json, convert_types
+from javbench_utils import load_path_config, save_json, convert_types, collect_videos
 
 timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 log_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
@@ -88,6 +88,8 @@ class JAVBench(object):
             raise FileNotFoundError(f"Video directory not found: {video_dir}")
         if not os.path.exists(bench_csv):
             raise FileNotFoundError(f"Benchmark CSV not found: {bench_csv}")
+        # Check video names before running any metric
+        collect_videos(video_dir, bench_csv)
 
         self.logger.info(f"Video dir: {video_dir}")
         self.logger.info(f"Bench CSV: {bench_csv}")

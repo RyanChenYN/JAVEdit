@@ -26,7 +26,7 @@ from collections import OrderedDict
 import logging
 
 from javbench_utils import (
-    load_yaml, collect_videos, build_task_map, assign_tasks,
+    load_yaml, collect_videos, load_benchmark_cases, assign_tasks,
     compute_statistics, compute_per_task_statistics, save_json
 )
 
@@ -168,7 +168,7 @@ def compute_vtss(video_dir, bench_csv, device='cuda:0', num_gpus=8, path_cfg=Non
             break
     data_opt_template = vtss_opt['data'][data_key]['args']
 
-    videos = collect_videos(video_dir)
+    videos = collect_videos(video_dir, bench_csv)
     total = len(videos)
     logger.info(f'VTSS evaluation: {total} videos, {num_gpus} GPUs')
 
@@ -230,8 +230,7 @@ def compute_vtss(video_dir, bench_csv, device='cuda:0', num_gpus=8, path_cfg=Non
         pass
 
     # Attach task labels
-    task_map = build_task_map(bench_csv)
-    assign_tasks(results, task_map)
+    assign_tasks(results, load_benchmark_cases(bench_csv))
 
     # Statistics (vtss_score >= 0 counts as valid)
     overall_stats = compute_statistics(results, 'vtss_score',
