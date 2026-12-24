@@ -52,6 +52,9 @@
     <a href="https://huggingface.co/datasets/Coraxor/JAVEdit-100k">
       <img src="https://img.shields.io/static/v1?label=%F0%9F%A4%97%20Hugging%20Face&message=Dataset&color=yellow">
     </a>
+    <a href="https://huggingface.co/datasets/Coraxor/JAVEdit-100k-split">
+      <img src="https://img.shields.io/static/v1?label=%F0%9F%A4%97%20Hugging%20Face&message=Dataset%20(Split)&color=yellow">
+    </a>
     <a href="">
       <img src="https://img.shields.io/static/v1?label=%F0%9F%A4%97%20Hugging%20Face&message=Model%20(Under%20Review)&color=lightgrey">
     </a>
@@ -69,6 +72,7 @@
 
 This repository is the official implementation of **JAVEdit: Joint Audio-Visual Instruction-Guided Video Editing with Agentic Data Curation**. It collects the dataset, model, and benchmark resources for instruction-guided **joint audio-visual** video editing. If you find any work missing or have any suggestions, feel free to open a pull request or [contact us](#contact).
 
+- **[2026-12-22]** We release [**JAVEdit-100k-split**](https://huggingface.co/datasets/Coraxor/JAVEdit-100k-split), the split version of our dataset. Every source and edited video comes as a silent video with separate voice, ambient sound and music tracks, which makes the data easier to refine and extend.
 
 
 <a name="highlight"></a>
